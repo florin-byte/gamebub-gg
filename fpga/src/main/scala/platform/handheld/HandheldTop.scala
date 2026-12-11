@@ -765,18 +765,19 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
         regHdmiFrame := lastFrameComplete
       }
 
-      // Scale and center framebuffer within output video.
-      val videoScale = (screenWidth / videoWidth).min(screenHeight / videoHeight)
-      val videoOffsetX = (screenWidth - (videoWidth * videoScale)) / 2
-      val videoOffsetY = (screenHeight - (videoHeight * videoScale)) / 2
+      // Scale and center the picture within output video: the window of the scaler mode if the core has
+      // a scaler, the whole framebuffer otherwise.
       val framebufferReadDelay = 3 /* reading */ + videoFilterLatency
-      framebufferReadAddress :=
-        (((videoY - videoOffsetY.U) / videoScale.U) * videoWidth.U) +
-          ((videoX - videoOffsetX.U + framebufferReadDelay.U) / videoScale.U)
-      framebufferInBounds := videoX >= videoOffsetX.U &&
-        videoX < (videoOffsetX + (videoWidth * videoScale)).U &&
-        videoY >= videoOffsetY.U &&
-        videoY < (videoOffsetY + (videoHeight * videoScale)).U
+      val hdmiWindow = Module(new HdmiWindow(
+        videoScaler.map(_._1.modes).getOrElse(Seq(VideoScalerV0.Mode(0, 0, videoWidth, videoHeight))),
+        screenWidth, screenHeight, videoWidth, videoHeight,
+        xWidth = videoX.getWidth, yWidth = videoY.getWidth, readDelay = framebufferReadDelay,
+      ))
+      hdmiWindow.io.mode := lcdScaler.map(_.io.mode).getOrElse(0.U)
+      hdmiWindow.io.x := videoX
+      hdmiWindow.io.y := videoY
+      framebufferReadAddress := hdmiWindow.io.address
+      framebufferInBounds := hdmiWindow.io.inBounds
 
       // Scale overlay
       val overlayScale = (screenWidth / overlayWidth).min(screenHeight / overlayHeight)
