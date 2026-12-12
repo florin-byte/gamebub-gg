@@ -10,6 +10,14 @@ firmware and the scripts to build it. The same sources also build the Master Sys
 
 If you only want to play, take the zip from the [releases](../../releases), you don't need to build anything.
 
+## Update v0.5.5 (12 Dec 2026)
+
+- HDMI (dock): the picture on an external monitor now shows the same window as the LCD, centered, at the
+  largest whole scale (3x, or 2x with Extended Resolution on). Since v0.4.0 the HDMI output showed the whole
+  256x192 frame, so the Game Gear picture sat in the top left corner with leftover memory next to it and below
+  it ([issue #1](../../issues/1)). I have no dock: this is checked by a unit test of the window, not on a monitor.
+- New bitstreams for rev2 and rev4. Nothing changed on the LCD path and in the JSON files, except the version.
+
 ## Update v0.5.4 (25 Nov 2026)
 
 - `core.json` has a short description and the release date, which the Game Bub core directory shows next to
