@@ -104,7 +104,7 @@ class HandheldGg extends HandheldSmsBase(gameGear = true)
  *    host are replayed into the core's download port (ROMAD/ROMDT/ROMEN), which the mapper detection
  *    uses, as the MiSTer download stream does;
  *  - work RAM and cartridge RAM in block RAM; the cartridge RAM is file 1 (.sav), reported as empty
- *    (0 bytes) when the game did not write it, so no .sav is created for games without saves;
+ *    (0 bytes) when no .sav was loaded and the game did not write it (a game without saves);
  *  - video: a 256x240 window (SMS) centered on the 192/224/240 active lines, the border lines drawn by
  *    the VDP; 160x144 for the Game Gear.
  */
@@ -222,7 +222,8 @@ class SmsCore(gameGear: Boolean) extends Module {
   val regRomSize = RegInit(0.U(24.W))
   val regSmsColorsAuto = RegInit(false.B)
   val romLoadStart = WireDefault(false.B)
-  // Cartridge RAM written by the game since the .sav was loaded
+  // The cartridge RAM has something to save: the .sav that was loaded is not blank, or the game has written
+  // the RAM since.
   val regSaveDirty = RegInit(false.B)
   // ROM read statistics (SDRAM latency, in system clocks), cleared by a write
   val statRegRomReads = RegInit(0.U(32.W))
@@ -448,7 +449,8 @@ class SmsCore(gameGear: Boolean) extends Module {
               commandHostState := CommandState.busy
             } .otherwise { regCommandHost(0) := StockStateBytes.U }
         } .elsewhen (fileId === FileSave.U) {
-          // Nothing to save unless the game wrote its cartridge RAM.
+          // Nothing to save if there was no .sav and the game never wrote its cartridge RAM. A loaded .sav is
+          // always given back: the stock firmware cuts the file to the size reported here.
           regCommandHost(0) := Mux(regSaveDirty, SaveBytes.U, 0.U)
         } .elsewhen (fileId === FileState.U) {
           // Save the state into SDRAM; the host reads it once the command is done.
@@ -756,6 +758,10 @@ class SmsCore(gameGear: Boolean) extends Module {
   sp.nvram_q := corePort.readData(RegNext(nvramAddress(1, 0)))
   ss.nvram_D := sp.nvram_q
   when (sp.nvram_we && running) {
+    regSaveDirty := true.B
+  }
+  // Without a .sav the firmware fills the RAM with 0xFF: only other values count as a loaded save.
+  when (saveInterface.enable && saveInterface.write && !saveInterface.dataWrite.andR) {
     regSaveDirty := true.B
   }
   val hostPort = saveRam.readwritePorts(1)

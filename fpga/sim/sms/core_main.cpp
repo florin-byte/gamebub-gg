@@ -158,9 +158,12 @@ int main(int argc, char** argv) {
         uint32_t word = rom[i] | (rom[i + 1] << 8) | (rom[i + 2] << 16) | (uint32_t(rom[i + 3]) << 24);
         if (sdram[i >> 2] != word) { fprintf(stderr, "SDRAM mismatch at 0x%zx\n", i); return 1; }
     }
-    // SAVE_TEST: load a pattern as the .sav (file 1), read it back at the end.
+    // SAVE_TEST: load a pattern as the .sav (file 1), read it back at the end. SAVE_TEST=blank: fill it with
+    // 0xFF instead, as the firmware does when there is no .sav. SAVE_EXPECT: the size that must be reported at
+    // the end (exit code 3 if it is another one).
     bool saveTest = getenv("SAVE_TEST") != nullptr;
-    auto pattern = [](uint32_t i) { return 0xA5000000u ^ (i * 0x01030507u); };
+    bool saveBlank = saveTest && !strcmp(getenv("SAVE_TEST"), "blank");
+    auto pattern = [saveBlank](uint32_t i) { return saveBlank ? 0xFFFFFFFFu : 0xA5000000u ^ (i * 0x01030507u); };
     if (saveTest) {
         command({0x0300, 1});
         for (uint32_t i = 0; i < 8192; i++) hostWrite(0x40000000u + 4 * i, pattern(i));
@@ -270,5 +273,9 @@ int main(int argc, char** argv) {
     }
     command({0x0303, 1});
     delete top;
+    if (getenv("SAVE_EXPECT") && saveSize != strtoul(getenv("SAVE_EXPECT"), nullptr, 0)) {
+        fprintf(stderr, "FAIL: expected a save of %s bytes\n", getenv("SAVE_EXPECT"));
+        return 3;
+    }
     return 0;
 }
