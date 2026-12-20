@@ -6,9 +6,21 @@ is the MiSTer core ([SMS_MiSTer](https://github.com/MiSTer-devel/SMS_MiSTer)) gl
 
 The repo is my fork of the Game Bub code, cut down to what the Game Gear needs: the FPGA framework, the core, the
 firmware and the scripts to build it. The same sources also build the Master System / SG-1000 version of the core
-(`HandheldSms`), but this repo is about the Game Gear.
+(`HandheldSms`), which has its own repos: [gamebub-sms](https://github.com/florin-byte/gamebub-sms) and
+[gamebub-sg1000](https://github.com/florin-byte/gamebub-sg1000).
 
 If you only want to play, take the zip from the [releases](../../releases), you don't need to build anything.
+
+## Update v0.5.6 (20 Dec 2026)
+
+- Battery saves on the official firmware: if you loaded a game that had a save and the game did not write to its
+  cartridge memory in that session, the core said at exit that there was nothing to save, and the official firmware
+  cut the `.sav` to 0 bytes. Now a save that was loaded is always given back. My firmware skips a file of 0 bytes, so
+  it was not affected. I found this in the code and checked it in simulation, not on the official firmware.
+- New bitstreams for rev2 and rev4.
+- The Master System and the SG-1000 have their own cores now:
+  [gamebub-sms](https://github.com/florin-byte/gamebub-sms) and
+  [gamebub-sg1000](https://github.com/florin-byte/gamebub-sg1000).
 
 ## Update v0.5.5 (12 Dec 2026)
 
